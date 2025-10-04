@@ -12,6 +12,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -43,19 +44,24 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
-		http.authorizeHttpRequests((requests) -> requests.requestMatchers("/security/signin")
-				.permitAll().anyRequest().authenticated()).csrf(csrf -> csrf.disable());
-//		http.formLogin(withDefaults());
+		
+//		http.authorizeHttpRequests((requests) -> requests.requestMatchers("/security/signin")
+//				.permitAll().anyRequest()
+//				.authenticated())
+//				.csrf(csrf -> csrf.disable());
+
+		http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+
 		http.sessionManagement(session-> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 		
 		http.exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler));
+	
+		http.headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin));
 		
 		http.csrf(AbstractHttpConfigurer::disable);
-		http.headers(headers -> headers.disable());
 		
 		http.addFilterBefore(authTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 		
-//		http.httpBasic(withDefaults());
 		return http.build();
 	}
 
@@ -65,8 +71,8 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-		return config.getAuthenticationManager();
+	public AuthenticationManager authenticationManager(AuthenticationConfiguration builder) throws Exception {
+		return builder.getAuthenticationManager();
 	}
 
 	@Bean
@@ -84,8 +90,6 @@ public class SecurityConfig {
 
 			UserDetails admin = User.withUsername("admin").password(passwordEncoder().encode("adminpass"))
 					.roles("ADMIN").build();
-
-//			JdbcUserDetailsManager detailsManager = new JdbcUserDetailsManager(dataSource);
 
 			detailsManager.createUser(user1);
 			detailsManager.createUser(admin);

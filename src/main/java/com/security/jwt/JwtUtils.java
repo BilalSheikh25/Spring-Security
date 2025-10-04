@@ -46,7 +46,9 @@ public class JwtUtils {
 	
 	//Generating Jwt Token From User name
 	public String generateTokenFromUserName(UserDetails userDetails) {
+		
 		String username = userDetails.getUsername();
+		
 		return Jwts.builder()
 				.subject(username)
 				.issuedAt(new Date())

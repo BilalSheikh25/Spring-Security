@@ -33,24 +33,27 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
+    	
+    	logger.debug("AuthTokenFilter called for URI: {}", request.getRequestURI());
 
         try {
             String jwt = parseJwt(request);
+            
             if (jwt != null && jwtUtils.validateJwtToken(jwt)) {
+            	
                 String username = jwtUtils.getUserNameFromJwt(jwt);
 
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities());
+                        new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
 
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 // Set authentication to SecurityContext
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+                
+                logger.debug("Roles from JWT: {}", userDetails.getAuthorities());
             }
         } catch (Exception e) {
             logger.error("Cannot set user authentication: {}", e.getMessage());
@@ -60,12 +63,11 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     }
 
     private String parseJwt(HttpServletRequest request) {
-        String headerAuth = request.getHeader("Authorization");
+    	
+        String jwt = jwtUtils.getJwtFromHeader(request);
 
-        if (headerAuth != null && headerAuth.startsWith("Bearer ")) {
-            return headerAuth.substring(7); // Remove "Bearer "
-        }
+        logger.debug("AuthTokenFilter.java {}",jwt);
 
-        return null;
+        return jwt;
     }
 }
